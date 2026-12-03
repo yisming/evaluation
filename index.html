@@ -2,7 +2,7 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>線上臨床評估面板</title>
     
     <!-- 手機 App 桌面捷徑支援設定 -->
@@ -23,7 +23,6 @@
         .btn-delete { background-color: #ff4d4d; color: white; }
         .btn-report { background-color: #4CAF50; color: white; }
         .btn-raw { background-color: #2196F3; color: white; }
-        .btn-mic { background-color: #ff9800; color: white; padding: 8px 12px; font-size: 14px; border: none; border-radius: 6px; cursor: pointer; flex: none; min-width: auto; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
         details { background: white; margin-bottom: 15px; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
         summary { padding: 15px; font-size: 18px; font-weight: bold; background-color: #e3f2fd; cursor: pointer; user-select: none; }
         .content { padding: 15px; border-top: 1px solid #ddd; }
@@ -40,6 +39,63 @@
         .vital-container { display: flex; flex-wrap: wrap; align-items: center; margin-top: 5px; background: #fff; padding: 8px 10px; border-radius: 4px; border: 1px solid #eee; }
         .vital-recovery { background: #eef7e8; margin-top: 5px; }
         .cp-subbox { margin-left: 25px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 5px; background: #fff; padding: 10px; border-radius: 6px; border: 1px solid #ddd; }
+
+        /* 手機雙指縮放面板樣式 (IADL, GAD-7, PHQ-9, EQ-5D) */
+        .zoomable-panel {
+            --panel-scale: 1;
+            --radio-scale: 1.3;
+            touch-action: pan-y;
+        }
+        .zoom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #edf7ed;
+            color: #2e7d32;
+            padding: 8px 12px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            gap: 8px;
+        }
+        .btn-zoom-reset {
+            flex: none;
+            min-width: auto;
+            padding: 5px 10px;
+            font-size: 13px;
+            background-color: #ffffff;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+            border-radius: 4px;
+        }
+        .zoomable-panel .zoom-content {
+            font-size: calc(16px * var(--panel-scale));
+            line-height: 1.5;
+        }
+        .zoomable-panel .zoom-content .item-title {
+            font-size: 1.05em;
+            line-height: 1.45;
+        }
+        .zoomable-panel .zoom-content label {
+            display: flex;
+            align-items: center;
+            gap: 0.6em;
+            padding: 0.55em 0.35em;
+            line-height: 1.45;
+        }
+        .zoomable-panel .zoom-content input[type="radio"] {
+            transform: scale(var(--radio-scale));
+            margin-right: 0.25em;
+            margin-left: 0.2em;
+        }
+        .zoomable-panel .zoom-content input[type="number"] {
+            font-size: 1em;
+            width: 4.5em;
+            padding: 0.35em;
+        }
+        .zoomable-panel .zoom-content .score-display {
+            font-size: 1em;
+        }
     </style>
 </head>
 <body>
@@ -409,130 +465,154 @@
             </div>
         </details>
 
-        <!-- 4. IADL -->
+        <!-- 4. IADL (支援雙指縮放) -->
         <details>
             <summary>4. IADL(Revised Nottingham EADL)</summary>
-            <div class="content" id="iadl_section">
-                <div class="item-group"><label>病前分數：<input type="number" id="iadl_pre" placeholder="病前分數"></label></div>
-                <script>
-                    const iadl_items = [
-                        "自己在戶外行走", "自己爬樓梯", "獨自進出汽車", "獨自在不平坦之路面行走", "自己過馬路", "自己搭乘公車(公共交通工具)",
-                        "自己準備飯菜", "自己準備熱飲(燒開水、泡茶等)", "端熱茶或熱咖啡到客廳或房間", "洗碗盤", "在外處理金錢(提款或存錢)",
-                        "自己洗內衣褲或襪子等小件衣物", "購物", "自己洗衣服", "讀書或看報紙", "打電話", "拜訪親友、聚餐、參加婚喪喜慶",
-                        "做園藝(盆栽或花園)", "自己開車(或騎摩托車)"
-                    ];
-                    iadl_items.forEach((item, index) => {
-                        let questionNum = index + 1;
-                        document.write(`
-                        <div class="item-group">
-                            <div class="item-title" data-name="${questionNum}. ${item}">${questionNum}. ${item}</div>
-                            <label><input type="radio" name="iadl_${index}" value="0"> 0 (無)</label>
-                            <label><input type="radio" name="iadl_${index}" value="1"> 1 (需協助)</label>
-                            <label><input type="radio" name="iadl_${index}" value="2"> 2 (可自行完成但較難)</label>
-                            <label><input type="radio" name="iadl_${index}" value="3"> 3 (可輕易完成)</label>
-                        </div>`);
-                    });
-                </script>
-                <div class="score-display">總計：總分 <span id="res_iadl_total">-</span>/57</div>
+            <div class="content zoomable-panel" id="iadl_section">
+                <div class="zoom-bar">
+                    <span>🔍 支援雙指縮放文字（<span class="zoom-pct">100%</span>）</span>
+                    <button type="button" class="btn-zoom-reset" onclick="resetPanelZoom(this)">重設大小</button>
+                </div>
+                <div class="zoom-content">
+                    <div class="item-group"><label>病前分數：<input type="number" id="iadl_pre" placeholder="病前分數"></label></div>
+                    <script>
+                        const iadl_items = [
+                            "自己在戶外行走", "自己爬樓梯", "獨自進出汽車", "獨自在不平坦之路面行走", "自己過馬路", "自己搭乘公車(公共交通工具)",
+                            "自己準備飯菜", "自己準備熱飲(燒開水、泡茶等)", "端熱茶或熱咖啡到客廳或房間", "洗碗盤", "在外處理金錢(提款或存錢)",
+                            "自己洗內衣褲或襪子等小件衣物", "購物", "自己洗衣服", "讀書或看報紙", "打電話", "拜訪親友、聚餐、參加婚喪喜慶",
+                            "做園藝(盆栽或花園)", "自己開車(或騎摩托車)"
+                        ];
+                        iadl_items.forEach((item, index) => {
+                            let questionNum = index + 1;
+                            document.write(`
+                            <div class="item-group">
+                                <div class="item-title" data-name="${questionNum}. ${item}">${questionNum}. ${item}</div>
+                                <label><input type="radio" name="iadl_${index}" value="0"> 0 (無)</label>
+                                <label><input type="radio" name="iadl_${index}" value="1"> 1 (需協助)</label>
+                                <label><input type="radio" name="iadl_${index}" value="2"> 2 (可自行完成但較難)</label>
+                                <label><input type="radio" name="iadl_${index}" value="3"> 3 (可輕易完成)</label>
+                            </div>`);
+                        });
+                    </script>
+                    <div class="score-display">總計：總分 <span id="res_iadl_total">-</span>/57</div>
+                </div>
             </div>
         </details>
 
-        <!-- 5. GAD 7 -->
+        <!-- 5. GAD 7 (支援雙指縮放) -->
         <details>
             <summary>5. GAD 7</summary>
-            <div class="content" id="gad7_section">
-                <script>
-                    const gad_items = [
-                        "1. 覺得緊張、焦慮、心情不定", "2. 覺得無法停止或控制焦慮", "3. 對很多不同的事感到擔憂",
-                        "4. 難以放鬆", "5. 心緒不寧以至坐立不安", "6. 容易心煩或易怒", "7. 感到害怕，就像要發生可怕的事情"
-                    ];
-                    gad_items.forEach((item, index) => {
-                        document.write(`
-                        <div class="item-group">
-                            <div class="item-title">${item}</div>
-                            <label><input type="radio" name="gad_${index}" value="0"> 0 (完全沒有)</label>
-                            <label><input type="radio" name="gad_${index}" value="1"> 1 (幾天)</label>
-                            <label><input type="radio" name="gad_${index}" value="2"> 2 (超過一半的天數)</label>
-                            <label><input type="radio" name="gad_${index}" value="3"> 3 (幾乎每天)</label>
-                        </div>`);
-                    });
-                </script>
-                <div class="score-display">總計：總分 <span id="res_gad_total">-</span>/21；嚴重程度：<span id="res_gad_level">-</span></div>
+            <div class="content zoomable-panel" id="gad7_section">
+                <div class="zoom-bar">
+                    <span>🔍 支援雙指縮放文字（<span class="zoom-pct">100%</span>）</span>
+                    <button type="button" class="btn-zoom-reset" onclick="resetPanelZoom(this)">重設大小</button>
+                </div>
+                <div class="zoom-content">
+                    <script>
+                        const gad_items = [
+                            "1. 覺得緊張、焦慮、心情不定", "2. 覺得無法停止或控制焦慮", "3. 對很多不同的事感到擔憂",
+                            "4. 難以放鬆", "5. 心緒不寧以至坐立不安", "6. 容易心煩或易怒", "7. 感到害怕，就像要發生可怕的事情"
+                        ];
+                        gad_items.forEach((item, index) => {
+                            document.write(`
+                            <div class="item-group">
+                                <div class="item-title">${item}</div>
+                                <label><input type="radio" name="gad_${index}" value="0"> 0 (完全沒有)</label>
+                                <label><input type="radio" name="gad_${index}" value="1"> 1 (幾天)</label>
+                                <label><input type="radio" name="gad_${index}" value="2"> 2 (超過一半的天數)</label>
+                                <label><input type="radio" name="gad_${index}" value="3"> 3 (幾乎每天)</label>
+                            </div>`);
+                        });
+                    </script>
+                    <div class="score-display">總計：總分 <span id="res_gad_total">-</span>/21；嚴重程度：<span id="res_gad_level">-</span></div>
+                </div>
             </div>
         </details>
 
-        <!-- 6. PHQ-9 -->
+        <!-- 6. PHQ-9 (支援雙指縮放) -->
         <details>
             <summary>6. PHQ-9</summary>
-            <div class="content" id="phq9_section">
-                <script>
-                    const phq_items = [
-                        "1. 做事時提不起勁或沒有樂趣", "2. 感到心情低落、沮喪或絕望", "3. 入睡困難、睡不安穩或睡眠過多",
-                        "4. 感覺疲倦或沒有活力", "5. 食慾不振或吃太多", "6. 覺得自己很糟",
-                        "7. 對事物專注有困難", "8. 動作或說話速度緩慢/煩躁或坐立不安", "9. 有不如死掉或用某種方式傷害自己的念頭"
-                    ];
-                    phq_items.forEach((item, index) => {
-                        document.write(`
-                        <div class="item-group">
-                            <div class="item-title">${item}</div>
-                            <label><input type="radio" name="phq_${index}" value="0"> 0 (完全沒有)</label>
-                            <label><input type="radio" name="phq_${index}" value="1"> 1 (幾天)</label>
-                            <label><input type="radio" name="phq_${index}" value="2"> 2 (一半以上的天數)</label>
-                            <label><input type="radio" name="phq_${index}" value="3"> 3 (幾乎每天)</label>
-                        </div>`);
-                    });
-                </script>
-                <div class="score-display">總計：總分 <span id="res_phq_total">-</span>/27；嚴重程度：<span id="res_phq_level">-</span></div>
+            <div class="content zoomable-panel" id="phq9_section">
+                <div class="zoom-bar">
+                    <span>🔍 支援雙指縮放文字（<span class="zoom-pct">100%</span>）</span>
+                    <button type="button" class="btn-zoom-reset" onclick="resetPanelZoom(this)">重設大小</button>
+                </div>
+                <div class="zoom-content">
+                    <script>
+                        const phq_items = [
+                            "1. 做事時提不起勁或沒有樂趣", "2. 感到心情低落、沮喪或絕望", "3. 入睡困難、睡不安穩或睡眠過多",
+                            "4. 感覺疲倦或沒有活力", "5. 食慾不振或吃太多", "6. 覺得自己很糟",
+                            "7. 對事物專注有困難", "8. 動作或說話速度緩慢/煩躁或坐立不安", "9. 有不如死掉或用某種方式傷害自己的念頭"
+                        ];
+                        phq_items.forEach((item, index) => {
+                            document.write(`
+                            <div class="item-group">
+                                <div class="item-title">${item}</div>
+                                <label><input type="radio" name="phq_${index}" value="0"> 0 (完全沒有)</label>
+                                <label><input type="radio" name="phq_${index}" value="1"> 1 (幾天)</label>
+                                <label><input type="radio" name="phq_${index}" value="2"> 2 (一半以上的天數)</label>
+                                <label><input type="radio" name="phq_${index}" value="3"> 3 (幾乎每天)</label>
+                            </div>`);
+                        });
+                    </script>
+                    <div class="score-display">總計：總分 <span id="res_phq_total">-</span>/27；嚴重程度：<span id="res_phq_level">-</span></div>
+                </div>
             </div>
         </details>
 
-        <!-- 7. EQ-5D -->
+        <!-- 7. EQ-5D (支援雙指縮放) -->
         <details>
             <summary>7. EQ-5D</summary>
-            <div class="content">
-                <div class="item-group">
-                    <div class="item-title" data-name="行動能力">行動能力</div>
-                    <label><input type="radio" name="eq_mob" value="1|我四處走動沒有困難"> 1. 我四處走動沒有困難</label>
-                    <label><input type="radio" name="eq_mob" value="2|我四處走動有一點困難"> 2. 我四處走動有一點困難</label>
-                    <label><input type="radio" name="eq_mob" value="3|我四處走動有中度的困難"> 3. 我四處走動有中度的困難</label>
-                    <label><input type="radio" name="eq_mob" value="4|我四處走動有嚴重的困難"> 4. 我四處走動有嚴重的困難</label>
-                    <label><input type="radio" name="eq_mob" value="5|我無法四處走動"> 5. 我無法四處走動</label>
+            <div class="content zoomable-panel" id="eq5d_section">
+                <div class="zoom-bar">
+                    <span>🔍 支援雙指縮放文字（<span class="zoom-pct">100%</span>）</span>
+                    <button type="button" class="btn-zoom-reset" onclick="resetPanelZoom(this)">重設大小</button>
                 </div>
-                <div class="item-group">
-                    <div class="item-title" data-name="自我照顧">自我照顧</div>
-                    <label><input type="radio" name="eq_self" value="1|我自己洗澡或穿衣沒有困難"> 1. 我自己洗澡或穿衣沒有困難</label>
-                    <label><input type="radio" name="eq_self" value="2|我自己洗澡或穿衣有一點困難"> 2. 我自己洗澡或穿衣有一點困難</label>
-                    <label><input type="radio" name="eq_self" value="3|我自己洗澡或穿衣有中度的困難"> 3. 我自己洗澡或穿衣有中度的困難</label>
-                    <label><input type="radio" name="eq_self" value="4|我自己洗澡或穿衣有嚴重的困難"> 4. 我自己洗澡或穿衣有嚴重的困難</label>
-                    <label><input type="radio" name="eq_self" value="5|我無法自己洗澡或穿衣"> 5. 我無法自己洗澡或穿衣</label>
-                </div>
-                <div class="item-group">
-                    <div class="item-title" data-name="日常活動 (如工作、學習、家務、家庭或休閒活動)">日常活動 (如工作、學習、家務、家庭或休閒活動)</div>
-                    <label><input type="radio" name="eq_act" value="1|我進行日常活動沒有困難"> 1. 我進行日常活動沒有困難</label>
-                    <label><input type="radio" name="eq_act" value="2|我進行日常活動有一點困難"> 2. 我進行日常活動有一點困難</label>
-                    <label><input type="radio" name="eq_act" value="3|我進行日常活動有中度的困難"> 3. 我進行日常活動有中度的困難</label>
-                    <label><input type="radio" name="eq_act" value="4|我進行日常活動有嚴重的困難"> 4. 我進行日常活動有嚴重的困難</label>
-                    <label><input type="radio" name="eq_act" value="5|我無法進行日常活動"> 5. 我無法進行日常活動</label>
-                </div>
-                <div class="item-group">
-                    <div class="item-title" data-name="疼痛或不舒服">疼痛或不舒服</div>
-                    <label><input type="radio" name="eq_pain" value="1|我沒有疼痛或不舒服"> 1. 我沒有疼痛或不舒服</label>
-                    <label><input type="radio" name="eq_pain" value="2|我有一點疼痛或不舒服"> 2. 我有一點疼痛或不舒服</label>
-                    <label><input type="radio" name="eq_pain" value="3|我有中度的疼痛或不舒服"> 3. 我有中度的疼痛或不舒服</label>
-                    <label><input type="radio" name="eq_pain" value="4|我有嚴重的疼痛或不舒服"> 4. 我有嚴重的疼痛或不舒服</label>
-                    <label><input type="radio" name="eq_pain" value="5|我有非常嚴重的疼痛或不舒服"> 5. 我有非常嚴重的疼痛或不舒服</label>
-                </div>
-                <div class="item-group">
-                    <div class="item-title" data-name="焦慮或沮喪">焦慮或沮喪</div>
-                    <label><input type="radio" name="eq_anx" value="1|我沒有焦慮或沮喪"> 1. 我沒有焦慮或沮喪</label>
-                    <label><input type="radio" name="eq_anx" value="2|我有一點焦慮或沮喪"> 2. 我有一點焦慮或沮喪</label>
-                    <label><input type="radio" name="eq_anx" value="3|我有中度的焦慮或沮喪"> 3. 我有中度的焦慮或沮喪</label>
-                    <label><input type="radio" name="eq_anx" value="4|我有嚴重的焦慮或沮喪"> 4. 我有嚴重的焦慮或沮喪</label>
-                    <label><input type="radio" name="eq_anx" value="5|我有非常嚴重的焦慮或沮喪"> 5. 我有非常嚴重的焦慮或沮喪</label>
-                </div>
-                <div class="item-group">
-                    <div class="item-title" data-name="健康狀況 (0-100)">健康狀況 (0-100)</div>
-                    <input type="number" id="eq_health" min="0" max="100" placeholder="分數">
+                <div class="zoom-content">
+                    <div class="item-group">
+                        <div class="item-title" data-name="行動能力">行動能力</div>
+                        <label><input type="radio" name="eq_mob" value="1|我四處走動沒有困難"> 1. 我四處走動沒有困難</label>
+                        <label><input type="radio" name="eq_mob" value="2|我四處走動有一點困難"> 2. 我四處走動有一點困難</label>
+                        <label><input type="radio" name="eq_mob" value="3|我四處走動有中度的困難"> 3. 我四處走動有中度的困難</label>
+                        <label><input type="radio" name="eq_mob" value="4|我四處走動有嚴重的困難"> 4. 我四處走動有嚴重的困難</label>
+                        <label><input type="radio" name="eq_mob" value="5|我無法四處走動"> 5. 我無法四處走動</label>
+                    </div>
+                    <div class="item-group">
+                        <div class="item-title" data-name="自我照顧">自我照顧</div>
+                        <label><input type="radio" name="eq_self" value="1|我自己洗澡或穿衣沒有困難"> 1. 我自己洗澡或穿衣沒有困難</label>
+                        <label><input type="radio" name="eq_self" value="2|我自己洗澡或穿衣有一點困難"> 2. 我自己洗澡或穿衣有一點困難</label>
+                        <label><input type="radio" name="eq_self" value="3|我自己洗澡或穿衣有中度的困難"> 3. 我自己洗澡或穿衣有中度的困難</label>
+                        <label><input type="radio" name="eq_self" value="4|我自己洗澡或穿衣有嚴重的困難"> 4. 我自己洗澡或穿衣有嚴重的困難</label>
+                        <label><input type="radio" name="eq_self" value="5|我無法自己洗澡或穿衣"> 5. 我無法自己洗澡或穿衣</label>
+                    </div>
+                    <div class="item-group">
+                        <div class="item-title" data-name="日常活動 (如工作、學習、家務、家庭或休閒活動)">日常活動 (如工作、學習、家務、家庭或休閒活動)</div>
+                        <label><input type="radio" name="eq_act" value="1|我進行日常活動沒有困難"> 1. 我進行日常活動沒有困難</label>
+                        <label><input type="radio" name="eq_act" value="2|我進行日常活動有一點困難"> 2. 我進行日常活動有一點困難</label>
+                        <label><input type="radio" name="eq_act" value="3|我進行日常活動有中度的困難"> 3. 我進行日常活動有中度的困難</label>
+                        <label><input type="radio" name="eq_act" value="4|我進行日常活動有嚴重的困難"> 4. 我進行日常活動有嚴重的困難</label>
+                        <label><input type="radio" name="eq_act" value="5|我無法進行日常活動"> 5. 我無法進行日常活動</label>
+                    </div>
+                    <div class="item-group">
+                        <div class="item-title" data-name="疼痛或不舒服">疼痛或不舒服</div>
+                        <label><input type="radio" name="eq_pain" value="1|我沒有疼痛或不舒服"> 1. 我沒有疼痛或不舒服</label>
+                        <label><input type="radio" name="eq_pain" value="2|我有一點疼痛或不舒服"> 2. 我有一點疼痛或不舒服</label>
+                        <label><input type="radio" name="eq_pain" value="3|我有中度的疼痛或不舒服"> 3. 我有中度的疼痛或不舒服</label>
+                        <label><input type="radio" name="eq_pain" value="4|我有嚴重的疼痛或不舒服"> 4. 我有嚴重的疼痛或不舒服</label>
+                        <label><input type="radio" name="eq_pain" value="5|我有非常嚴重的疼痛或不舒服"> 5. 我有非常嚴重的疼痛或不舒服</label>
+                    </div>
+                    <div class="item-group">
+                        <div class="item-title" data-name="焦慮或沮喪">焦慮或沮喪</div>
+                        <label><input type="radio" name="eq_anx" value="1|我沒有焦慮或沮喪"> 1. 我沒有焦慮或沮喪</label>
+                        <label><input type="radio" name="eq_anx" value="2|我有一點焦慮或沮喪"> 2. 我有一點焦慮或沮喪</label>
+                        <label><input type="radio" name="eq_anx" value="3|我有中度的焦慮或沮喪"> 3. 我有中度的焦慮或沮喪</label>
+                        <label><input type="radio" name="eq_anx" value="4|我有嚴重的焦慮或沮喪"> 4. 我有嚴重的焦慮或沮喪</label>
+                        <label><input type="radio" name="eq_anx" value="5|我有非常嚴重的焦慮或沮喪"> 5. 我有非常嚴重的焦慮或沮喪</label>
+                    </div>
+                    <div class="item-group">
+                        <div class="item-title" data-name="健康狀況 (0-100)">健康狀況 (0-100)</div>
+                        <input type="number" id="eq_health" min="0" max="100" placeholder="分數">
+                    </div>
                 </div>
             </div>
         </details>
@@ -698,6 +778,56 @@
     <div class="footer">江熠嫻 職能治療師 製作 2026/9</div>
 
     <script>
+        // ====== 雙指縮放文字控制 (IADL, GAD-7, PHQ-9, EQ-5D) ======
+        function getTouchDist(touches) {
+            const dx = touches[0].clientX - touches[1].clientX;
+            const dy = touches[0].clientY - touches[1].clientY;
+            return Math.hypot(dx, dy);
+        }
+
+        function updatePanelScale(panel, scale) {
+            const clamped = Math.min(Math.max(scale, 0.85), 2.5);
+            panel.dataset.scale = clamped;
+            panel.style.setProperty('--panel-scale', clamped.toFixed(2));
+            panel.style.setProperty('--radio-scale', Math.min(1.3 * clamped, 2.2).toFixed(2));
+            const pctEl = panel.querySelector('.zoom-pct');
+            if (pctEl) pctEl.textContent = Math.round(clamped * 100) + '%';
+        }
+
+        function resetPanelZoom(btn) {
+            const panel = btn.closest('.zoomable-panel');
+            if (panel) updatePanelScale(panel, 1);
+        }
+
+        document.querySelectorAll('.zoomable-panel').forEach(panel => {
+            let initialDist = 0;
+            let startScale = 1;
+            panel.dataset.scale = 1;
+
+            panel.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    initialDist = getTouchDist(e.touches);
+                    startScale = parseFloat(panel.dataset.scale) || 1;
+                }
+            }, { passive: true });
+
+            panel.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2 && initialDist > 0) {
+                    e.preventDefault();
+                    const currentDist = getTouchDist(e.touches);
+                    const newScale = startScale * (currentDist / initialDist);
+                    updatePanelScale(panel, newScale);
+                }
+            }, { passive: false });
+
+            panel.addEventListener('touchend', (e) => {
+                if (e.touches.length < 2) {
+                    initialDist = 0;
+                }
+            });
+        });
+
+        // ====== 表單暫存與讀取 ======
         function loadData() {
             const savedData = JSON.parse(localStorage.getItem('clinicalForm') || '{}');
             Object.keys(savedData).forEach(key => {
@@ -956,20 +1086,6 @@
             return errors;
         }
 
-        function downloadExcel(htmlString, defaultName) {
-            let filename = prompt("請輸入要儲存的檔名：", defaultName);
-            if (!filename) return;
-            let blob = new Blob([htmlString], { type: 'application/vnd.ms-excel' });
-            let url = URL.createObjectURL(blob);
-            let a = document.createElement('a');
-            a.href = url;
-            a.download = filename + ".xls";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-        }
-
         // 格式化血壓
         function formatBP(sbp, dbp) {
             if (sbp && dbp) return `SBP/DBP: ${sbp}/${dbp} mmHg`;
@@ -1125,8 +1241,8 @@
                 aoa.push([mocaTitle]);
                 aoa.push([`(1)視覺空間執行：${vis1}/1、${vis2}/1、${vis3}/3`]);
                 aoa.push([`(2)命名：${name}/3；`]);
-                aoa.push([`(3)專注：${att2}/1、${att1}/2、${att3}/3；`]);
-                aoa.push([`(4)語言：${lang2}/1、${lang1}/2；`]);
+                aoa.push([`(3)專注：${att2}/2、${att1}/1、${att3}/3；`]);
+                aoa.push([`(4)語言：${lang2}/2、${lang1}/1；`]);
                 aoa.push([`(5)抽象概念：${abs}/2；`]);
                 aoa.push([`(6)延遲記憶：${mem}/5；`]);
                 aoa.push([`(7)定向：${ori}/6`]);
@@ -1202,7 +1318,7 @@
                 aoa.push([`8. SPPB：a.平衡測試：${bal_text}/4；b.步行速度：${sp_gait || ' '}/4；c.椅子起站：${sp_chair || ' '}/4；總分：${sptot}/12；總分說明：${splev}`]);
             }
 
-            // 9. Chief Problem
+            // 9. Chief Problem (子細項改用 o 符號)
             let hasCp = false;
             let cp_rows = [];
             let cpMainIdx = 1;
@@ -1226,12 +1342,12 @@
                 if (cp13) {
                     let str = `(${cpSubIdx++}) Insufficient/impaired body function`;
                     cp_rows.push(["", "", str]);
-                    cp13_arr.forEach(val => cp_rows.push(["", "", "      ▪ " + val]));
+                    cp13_arr.forEach(val => cp_rows.push(["", "", "      o " + val]));
                 }
                 if (cp14) {
                     let str = `(${cpSubIdx++}) Insufficient/impaired cognitive function`;
                     cp_rows.push(["", "", str]);
-                    cp14_arr.forEach(val => cp_rows.push(["", "", "      ▪ " + val]));
+                    cp14_arr.forEach(val => cp_rows.push(["", "", "      o " + val]));
                 }
                 if (cp15) cp_rows.push(["", "", `(${cpSubIdx++}) Inadequate caregiver skill/social/family support`]);
                 if (cp16) cp_rows.push(["", "", `(${cpSubIdx++}) Home environment physical barrier`]);
@@ -1251,7 +1367,7 @@
                 aoa.push(...cp_rows);
             }
 
-            // 10. OT treatment plans/programs
+            // 10. OT treatment plans/programs (子細項改用 o 符號)
             let hasOt = false;
             let ot_rows = [];
             let otMainIdx = 1;
@@ -1283,13 +1399,13 @@
                 if (ot16) {
                     let str = `(${otSubIdx++}) Neuromuscular reeducation`;
                     ot_rows.push(["", "", str]);
-                    ot16_arr.forEach(val => ot_rows.push(["", "", "      ▪ " + val]));
+                    ot16_arr.forEach(val => ot_rows.push(["", "", "      o " + val]));
                 }
                 if (ot17) ot_rows.push(["", "", `(${otSubIdx++}) Sensory reeducation`]);
                 if (ot18) {
                     let str = `(${otSubIdx++}) Functional cognition retraining：`;
                     ot_rows.push(["", "", str]);
-                    ot18_arr.forEach(val => ot_rows.push(["", "", "      ▪ " + val]));
+                    ot18_arr.forEach(val => ot_rows.push(["", "", "      o " + val]));
                 }
                 if (ot19) ot_rows.push(["", "", `(${otSubIdx++}) Caregiver education and training for just right assistance/supervision and safe discharge`]);
                 if (ot110) ot_rows.push(["", "", `(${otSubIdx++}) Splinting/orthotics`]);
